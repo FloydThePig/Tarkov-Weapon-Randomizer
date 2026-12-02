@@ -45,7 +45,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 </head>
 <body>
 <main>
-<div class="panel"><div class="head"><h1>Build Roller · v4</h1><span id="src"></span></div>
+<div class="panel"><div class="head"><h1>Build Roller · v5</h1><span id="src"></span></div>
 <div class="body">
   <div class="lbl">Role</div><div class="row" id="roles"></div>
   <div class="row"><select id="cat"></select></div>
@@ -82,11 +82,14 @@ let DB = null, offline = false, role = "Any", cat = "All", locked = false, state
 const ruleOn = {};
 
 /* ---------- data loading ---------- */
-function query(v){
-  const sl = v === 0
+function slotsSel(v){
+  return v === 0
     ? "slots{id name nameId required filters{allowedItems{id} excludedItems{id}}}"
     : "slots{id name nameId required allowedItems{id}}";
-  return `{guns:items(type:gun){...F} mods:items(type:mod){...F}} fragment F on Item{id name shortName basePrice avg24hPrice buyFor{priceRUB} conflictingItems{id} category{name} properties{... on ItemPropertiesWeapon{caliber ${sl}} ... on ItemPropertiesWeaponMod{${sl}} ... on ItemPropertiesBarrel{${sl}} ... on ItemPropertiesScope{${sl}}}}`;
+}
+function query(type, limit, offset, v){
+  const sl = slotsSel(v);
+  return `{items(type:${type},limit:${limit},offset:${offset}){...F}} fragment F on Item{id name shortName basePrice avg24hPrice buyFor{priceRUB} conflictingItems{id} category{name} properties{... on ItemPropertiesWeapon{caliber ${sl}} ... on ItemPropertiesWeaponMod{${sl}} ... on ItemPropertiesBarrel{${sl}} ... on ItemPropertiesScope{${sl}}}}`;
 }
 function norm(it){
   const p = it.properties || {};
@@ -106,33 +109,55 @@ async function tryFetch(url, opts){
   try { const r = await fetch(url, Object.assign({signal: ctl.signal}, opts)); return await r.json(); }
   finally { clearTimeout(t); }
 }
+let TRANSPORT = -1;
+async function gql(q){
+  const url = API + "?query=" + encodeURIComponent(q);
+  const routes = [
+    () => tryFetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query:q})}),
+    () => tryFetch(url, {method:"GET"}),
+    // Public CORS relay (the data is public; nothing private is sent)
+    () => tryFetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url), {method:"GET"})
+  ];
+  const order = TRANSPORT >= 0 ? [TRANSPORT, ...[0,1,2].filter(x => x !== TRANSPORT)] : [0,1,2];
+  const errs = [];
+  for (const i of order){
+    try {
+      const j = await routes[i]();
+      if (j && j.data && j.data.items){ TRANSPORT = i; return j.data; }
+      errs.push("API said: " + JSON.stringify((j && j.errors) || j).slice(0, 200));
+    } catch (e){ errs.push(e.name === "AbortError" ? "timed out" : e.message); }
+  }
+  throw new Error([...new Set(errs)].join(" | "));
+}
+async function fetchAll(type, size, v, onProg){
+  let all = [], off = 0;
+  for (;;){
+    const d = await gql(query(type, size, off, v));
+    all = all.concat(d.items);
+    onProg(all.length);
+    if (d.items.length < size) break;
+    off += size;
+  }
+  return all;
+}
 async function load(force){
   if (!force){
-    try { const c = JSON.parse(localStorage.getItem("tbr3")); if (c && Date.now() - c.t < 432e5) return c.d; } catch(e){}
+    try { const c = JSON.parse(localStorage.getItem("tbr5")); if (c && Date.now() - c.t < 432e5) return c.d; } catch(e){}
   }
-  const errs = [];
+  let lastErr;
   for (const v of [0, 1]){
-    const q = query(v);
-    const attempts = [
-      () => tryFetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query:q})}),
-      () => tryFetch(API + "?query=" + encodeURIComponent(q), {method:"GET"}),
-      // Fallbacks: public CORS proxies (third-party; the data is public, nothing private is sent)
-      () => tryFetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(API + "?query=" + encodeURIComponent(q)), {method:"GET"}),
-      () => tryFetch("https://corsproxy.io/?url=" + encodeURIComponent(API + "?query=" + encodeURIComponent(q)), {method:"GET"})
-    ];
-    for (const a of attempts){
-      try {
-        const j = await a();
-        if (j.data && j.data.guns){
-          const d = {guns: j.data.guns.map(norm), mods: j.data.mods.map(norm)};
-          try { localStorage.setItem("tbr3", JSON.stringify({t:Date.now(), d})); } catch(e){}
-          return d;
-        }
-        errs.push("API said: " + JSON.stringify(j.errors || j).slice(0, 250));
-      } catch (e){ errs.push(e.name === "AbortError" ? "timed out" : e.message); }
+    try {
+      const guns = await fetchAll("gun", 100, v, n => $("roll").textContent = "Loading weapons… " + n);
+      const mods = await fetchAll("mod", 100, v, n => $("roll").textContent = "Loading parts… " + n);
+      const d = {guns: guns.map(norm), mods: mods.map(norm)};
+      try { localStorage.setItem("tbr5", JSON.stringify({t:Date.now(), d})); } catch(e){}
+      return d;
+    } catch (e){
+      lastErr = e;
+      if (!/field|Cannot query|Unknown/i.test(e.message)) break;
     }
   }
-  const e = new Error([...new Set(errs)].join(" | ")); e.all = errs; throw e;
+  throw lastErr;
 }
 
 /* ---------- offline sample (simplified, NOT verified against the game) ---------- */
@@ -313,9 +338,8 @@ async function diagnose(box){
     const r = await fetch("https://api.tarkov.dev/graphql", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query: "{items(limit:1){id}}"})});
     return "ok (HTTP " + r.status + ")";
   });
-  await t("e", "5. Via allorigins proxy", async () => { const r = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(q)); return "ok (HTTP " + r.status + ")"; });
-  await t("f", "6. Via corsproxy.io", async () => { const r = await fetch("https://corsproxy.io/?url=" + encodeURIComponent(q)); return "ok (HTTP " + r.status + ")"; });
-  res.c = res.c || res.d || res.e || res.f;
+  await t("e", "5. Via allorigins proxy", async () => { const r = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(q)); const j = await r.json(); if (!j.data) throw new Error("responded but no data: " + JSON.stringify(j).slice(0, 80)); return "ok (data received)"; });
+  res.c = res.c || res.d || res.e;
   let why;
   if (!res.a) why = "No request is getting out from this page. Check your connection, turn off any VPN or data saver, and make sure the file is opened in Chrome itself rather than a preview or in-app viewer.";
   else if (!res.b) why = "Your connection works, but api.tarkov.dev itself is unreachable. That usually means a DNS or ad blocker (check Private DNS in Android settings), a VPN, or a network filter blocking that domain. Try switching between Wi-Fi and mobile data.";
