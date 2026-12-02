@@ -5,39 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tarkov Build Roller</title>
 <style>
-:root{--bg:#0e0e0c;--panel:#1a1a17;--panel2:#22221e;--line:#4a4a41;--dim:#8a8672;--txt:#dcd8c8;--gold:#c9b57a;--red:#c0524a;
+:root{--bg:#0b0b0a;--panel:#1a1a18;--line:#3d3d36;--dim:#8d8977;--txt:#d6d2c0;--gold:#c8b27a;--red:#c0524a;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;color-scheme:dark}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;color:var(--txt);font:15px/1.35 Bender,Bahnschrift,"Arial Narrow","Roboto Condensed",system-ui,sans-serif;letter-spacing:.4px;
-background-color:var(--bg);
-background-image:linear-gradient(#1b1b17 1px,transparent 1px),linear-gradient(90deg,#1b1b17 1px,transparent 1px);background-size:32px 32px}
+body{margin:0;color:var(--txt);font:15px/1.35 Bender,Bahnschrift,"Arial Narrow","Roboto Condensed",system-ui,sans-serif;letter-spacing:.4px;background-color:var(--bg);
+background-image:linear-gradient(#1a1a18 1px,transparent 1px),linear-gradient(90deg,#1a1a18 1px,transparent 1px);background-size:40px 40px}
 main{max-width:600px;margin:0 auto;padding:12px}
-.panel{background:rgba(26,26,23,.94);border:1px solid var(--line);margin-bottom:12px}
-.head{background:linear-gradient(#2c2c26,#1f1f1b);border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);display:flex;justify-content:space-between}
+.panel{background:rgba(24,24,22,.96);border:1px solid var(--line);margin-bottom:12px}
+.head{background:linear-gradient(#3a3a34,#222220);border-bottom:1px solid #4d4d45;padding:6px 12px;font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#dcd8c4;display:flex;justify-content:space-between}
 .body{padding:12px}
-h1{margin:0;font-size:13px}
+h1{margin:0;font-size:13px;font-weight:400}
 .lbl{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-button,select{font:inherit;text-transform:uppercase;letter-spacing:1px;font-size:12px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);padding:8px 12px;cursor:pointer;border-radius:0}
-button.on{background:#3b3624;border-color:var(--gold);color:var(--gold)}
+button,input{font:inherit;font-size:13px;text-transform:uppercase;letter-spacing:1px;background:#2a2a26;color:#bdb8a4;border:1px solid #4d4d45;padding:8px 12px;cursor:pointer;border-radius:0}
+button.on{background:#463f2e;border-color:var(--gold);color:#e8d9a8}
 button:disabled{opacity:.45}
-select{flex:1;min-width:150px}
-.roll{width:100%;padding:14px;font-size:16px;letter-spacing:3px;background:#3b3624;border:1px solid var(--gold);color:var(--gold);margin:0}
-input[type=range]{width:100%;accent-color:var(--gold)}
-.bud{font-size:18px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
-.gunname{font-size:26px;text-transform:uppercase;letter-spacing:2px;color:#f0ecdc}
-.bar{height:6px;background:#0a0a09;border:1px solid var(--line);margin:8px 0 4px}
+input{width:100%;cursor:text;background:#0f0f0e;color:var(--gold);font-size:18px;text-transform:none;margin-top:6px}
+.hint{font-size:12px;color:var(--dim);margin-top:4px}
+.roll{width:100%;padding:14px;font-size:16px;letter-spacing:3px;background:linear-gradient(#d0ba84,#a8935c);border:1px solid #e6d49c;color:#1a1a16;font-weight:700;margin:0}
+.gunname{font-size:24px;text-transform:uppercase;letter-spacing:2px;color:#f0ecdc}
+.hero{height:150px;background:radial-gradient(#2c2c28,#161614);border:1px solid var(--line);margin:8px 0;display:flex;align-items:center;justify-content:center}
+.hero img{max-width:100%;max-height:100%;object-fit:contain}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.st{background:#121210;border:1px solid #2c2c27;padding:6px 8px}
+.st b{display:block;font-size:20px;color:#f0ecdc;font-weight:400}
+.bar{height:5px;background:#0a0a09;border:1px solid var(--line);margin:8px 0 4px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#7c6c3a,var(--gold))}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}
-.tile{position:relative;min-height:84px;border:1px solid #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:5px 6px;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
-.tile .sl{position:absolute;top:3px;left:5px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.55);max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .nm{font-size:13px;font-weight:700;color:#f0ecdc;margin-top:8px;word-break:break-word}
-.tile .pr{position:absolute;right:5px;bottom:3px;font-size:11px;color:#fff;text-shadow:0 0 3px #000}
-.tile.full .nm{font-size:11px;font-weight:400}
-.tile.big{grid-column:1/-1;min-height:70px}
-.t0{background:#2c2c2a}.t1{background:#1c3a52}.t2{background:#27472a}.t3{background:#41295a}.t4{background:#5a2222}.t5{background:#5c4410}
-.d1{border-left:3px solid var(--gold)}.d2{border-left:3px solid #6c8fb0}.d3{border-left:3px solid #9a6cb0}
+.stash{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:2px;background:#080807;padding:2px;border:1px solid var(--line)}
+.tile{position:relative;aspect-ratio:1;border:1px solid #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);cursor:pointer;overflow:hidden}
+.tile .ti{position:absolute;left:5%;top:16%;width:90%;height:70%;object-fit:contain}
+.tile .sn{position:absolute;top:3px;left:4px;right:4px;font-size:10px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .pr{position:absolute;right:4px;bottom:2px;font-size:10px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.tile .fn{display:none;position:absolute;inset:0;background:rgba(0,0,0,.9);padding:6px;font-size:11px;align-items:center;justify-content:center;text-align:center}
+.tile.full .fn{display:flex}
+.t0{background:#2b2b29}.t1{background:#1c3a52}.t2{background:#27472a}.t3{background:#41295a}.t4{background:#5a2222}.t5{background:#5c4410}
 .msg{font-size:13px;color:var(--red);word-break:break-word}
 .note{font-size:11px;color:var(--dim)}
 .warn{border-left:3px solid var(--red);padding:6px 10px;margin-bottom:10px;font-size:12px;color:#e0b0aa;background:rgba(192,82,74,.08)}
@@ -45,39 +47,42 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 </head>
 <body>
 <main>
-<div class="panel"><div class="head"><h1>Build Roller · v6</h1><span id="src"></span></div>
+<div class="panel"><div class="head"><h1>Build Roller · v7</h1><span id="src"></span></div>
 <div class="body">
-  <div class="lbl">Role</div><div class="row" id="roles"></div>
-  <div class="row"><select id="cat"></select></div>
-  <div class="lbl" style="margin-top:10px">Budget</div>
-  <input type="range" id="bud" min="0" max="6" value="3">
-  <div class="bud" id="budTxt"></div>
+  <div class="lbl">Weapon type</div><div class="row" id="roles"></div>
+  <div class="lbl" style="margin-top:10px">Budget (₽)</div>
+  <input id="budget" inputmode="decimal" autocomplete="off" value="150000" placeholder="e.g. 150000, 150k, 1.5m">
+  <div class="hint" id="budHint"></div>
   <div class="lbl" style="margin-top:10px">Challenge rules</div>
   <div class="row" id="rules"></div>
 </div></div>
-
 <button class="roll" id="roll" disabled>Loading data…</button>
 <div class="row" style="margin-bottom:12px"><button id="lock">Lock weapon: off</button><button id="copy">Copy build</button><button id="refresh">Reload data</button></div>
-
 <div id="status" class="msg"></div>
 <div id="out"></div>
-<div class="note">Online mode pulls data from tarkov.dev’s static JSON files (json.tarkov.dev): only parts the game says fit, required slots filled, conflicts excluded. Prices are the cheapest trader or flea price. Trader loyalty levels aren’t checked. Tap a tile to see the full item name.</div>
+<div class="note">Stats are estimates: base weapon values adjusted by each part’s ergonomics, recoil and weight modifiers. Prices are the cheapest trader or flea price; trader loyalty levels aren’t checked. Tap a tile for the full item name.</div>
 </main>
 <script>
-const BUDGETS = [30000, 75000, 150000, 300000, 600000, 1200000, Infinity];
-const BNAMES = ["Scav run","Bare bones","PMC budget","Well funded","Big spender","Fat wallet","Unlimited"];
+const MAPS = ["Customs","Factory","Woods","Interchange","Shoreline","Reserve","The Lab","Lighthouse","Streets of Tarkov","Ground Zero"];
 const RULES = [
   {id:"noOptics", text:"No optics"},
   {id:"noTac", text:"No tac devices"},
-  {id:"raid1", text:"Raid: Factory or Customs only"},
-  {id:"raid2", text:"Raid: no armor"},
-  {id:"raid3", text:"Raid: first kill before looting"}
+  {id:"map", text:"Random location"}
 ];
+const PISTOL_RE = /glock|m1911|m45a1|m9a3|p226|mp-?443|grach|pl-?15|\bAPS\b|stechkin|\bAPB\b|\bTT\b|five-?seven|\bUSP\b|sr-?1mp|gyurza|desert eagle|rhino|\bPM\b|\bPB\b|makarov|\bR45\b|sp-?81|\bP320\b/i;
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmt = n => "₽" + Math.round(n).toLocaleString("en-US");
 const tier = p => p < 5000 ? 0 : p < 20000 ? 1 : p < 60000 ? 2 : p < 150000 ? 3 : p < 400000 ? 4 : 5;
-let DB = null, offline = false, role = "Any", cat = "All", locked = false, state = null;
+function parseBudget(str){
+  const t = String(str || "").toLowerCase().replace(/[₽,\s]/g, "");
+  if (t === "") return Infinity;
+  const m = t.match(/^(\d*\.?\d+)([km]?)$/);
+  if (!m) return NaN;
+  const v = parseFloat(m[1]) * (m[2] === "k" ? 1e3 : m[2] === "m" ? 1e6 : 1);
+  return v >= 2e6 ? Infinity : v;
+}
+let DB = null, offline = false, role = "Any", locked = false, state = null;
 const ruleOn = {};
 
 /* ---------- data loading ----------
@@ -117,6 +122,9 @@ async function load(){
     const o = typeof c === "object" ? c : (Array.isArray(cats) ? cats.find(x => x.id === c) : cats[c]);
     return o && o.name ? tr(o.name) : "Other";
   };
+  const catPath = c => { const names = []; let o = c, n = 0;
+    while (o && n++ < 6){ o = typeof o === "object" ? o : (Array.isArray(cats) ? cats.find(x => x.id === o) : cats[o]); if (!o) break; names.push(tr(o.name) || ""); o = o.parent; }
+    return names.join("|"); };
   const niceCal = c => String(c || "").replace(/^Caliber/, "").replace(/^(\d)(\d{2})x/, "$1.$2x");
 
   const norm = it => {
@@ -131,8 +139,14 @@ async function load(){
       return {n: tr(s.name) || s.nameId || "Slot", id: s.nameId || "", r: !!s.required,
               a: (f.allowedItems || []).map(idOf).filter(i => i && !ex.has(i))};
     });
+    const A = "https://assets.tarkov.dev/" + it.id;
     return {id: it.id, name, sn, cat: catName(it.category), cal: niceCal(p.caliber), price,
-            conf: (it.conflictingItems || []).map(idOf).filter(Boolean), slots};
+            conf: (it.conflictingItems || []).map(idOf).filter(Boolean), slots,
+            sec: /handgun|pistol|revolver/i.test(catPath(it.category)) || PISTOL_RE.test(name),
+            img: [it.image512pxLink, it.gridImageLink, it.iconLink, A + "-512.webp"],
+            ico: [it.gridImageLink, it.iconLink, A + "-grid-image.webp"],
+            wt: Number(it.weight) || 0, erg: p.ergonomics, rm: p.recoilModifier,
+            base: {erg: p.ergonomics, rv: p.recoilVertical, rh: p.recoilHorizontal}, fm: p.fireModes, fr: p.fireRate};
   };
   const isWeapon = it => it.properties && (it.properties.propertiesType === "ItemPropertiesWeapon" ||
     (Array.isArray(it.types) && it.types.includes("gun") && it.properties.slots));
@@ -167,7 +181,7 @@ function offlineData(){
 }
 
 /* ---------- build logic ---------- */
-const isSecondary = g => g.cat === "Handgun" || g.cat === "Revolver";
+const isSecondary = g => g.sec || g.cat === "Handgun";
 function build(gun, budget){
   const ctx = {cost: gun.price, picked: new Set([gun.id]), banned: new Set(gun.conf), list: []};
   return fill(gun.slots, 0, ctx, budget) && ctx.cost <= budget ? ctx : null;
@@ -196,67 +210,96 @@ function fill(slots, depth, ctx, budget){
 }
 function roll(){
   $("status").textContent = "";
-  const budget = BUDGETS[+$("bud").value];
-  const pool = DB.guns.filter(g => (role === "Any" || (role === "Secondary") === isSecondary(g)) && (cat === "All" || g.cat === cat));
+  const budget = parseBudget($("budget").value);
+  if (Number.isNaN(budget)){ $("status").textContent = "Enter a budget like 150000, 150k or 1.5m."; return; }
+  const pool = DB.guns.filter(g => role === "Any" || (role === "Secondary") === isSecondary(g));
   if (!pool.length){ $("status").textContent = "No weapons match that filter."; return; }
   for (let i = 0; i < 400; i++){
     const g = (locked && state) ? state.gun : pick(pool);
     const b = build(g, budget);
-    if (b){ state = {gun: g, ctx: b, budget, rules: RULES.filter(r => ruleOn[r.id]).map(r => r.text)}; render(); return; }
+    if (b){
+      state = {gun: g, ctx: b, budget, rules: RULES.filter(r => ruleOn[r.id] && r.id !== "map").map(r => r.text), map: ruleOn.map ? pick(MAPS) : null};
+      render(); return;
+    }
     if (locked && i > 60) break;
   }
   $("status").textContent = "Couldn’t build a working weapon that cheaply. Raise the budget or unlock the weapon.";
 }
-
-/* ---------- rendering ---------- */
-function tile(slot, name, full, price, depth, big){
+function calc(gun, ctx){
+  const b = gun.base || {}, L = ctx.list;
+  const sum = k => L.reduce((a, e) => a + (Number(e.item[k]) || 0), 0);
+  const rm = Math.max(-0.95, sum("rm"));
+  return {
+    erg: b.erg == null ? null : Math.round(Math.max(0, Math.min(100, b.erg + sum("erg")))),
+    rv: b.rv == null ? null : Math.round(b.rv * (1 + rm)),
+    rh: b.rh == null ? null : Math.round(b.rh * (1 + rm)),
+    wt: (gun.wt || 0) + sum("wt")
+  };
+}
+function pic(urls, cls){
+  const i = document.createElement("img");
+  i.className = cls; i.alt = ""; i.loading = "lazy";
+  let k = 0;
+  const next = () => { while (k < urls.length && !urls[k]) k++; if (k < urls.length) i.src = urls[k++]; else i.style.visibility = "hidden"; };
+  i.onerror = next; next();
+  return i;
+}
+function tile(slot, item){
   const t = document.createElement("div");
-  t.className = "tile t" + tier(price) + (depth ? " d" + Math.min(depth, 3) : "") + (big ? " big" : "");
-  t.innerHTML = '<span class="sl"></span><span class="nm"></span><span class="pr"></span>';
-  t.querySelector(".sl").textContent = (depth ? "↳ " : "") + slot;
-  t.querySelector(".nm").textContent = name;
-  t.querySelector(".pr").textContent = fmt(price);
-  let on = false;
-  t.onclick = () => { on = !on; t.classList.toggle("full", on); t.querySelector(".nm").textContent = on ? full : name; };
+  t.className = "tile t" + tier(item.price);
+  t.appendChild(pic(item.ico || [], "ti"));
+  t.insertAdjacentHTML("beforeend", '<span class="sn"></span><span class="pr"></span><div class="fn"></div>');
+  t.querySelector(".sn").textContent = item.sn;
+  t.querySelector(".pr").textContent = fmt(item.price);
+  t.querySelector(".fn").textContent = slot + ": " + item.name;
+  t.onclick = () => t.classList.toggle("full");
   return t;
 }
 function render(){
-  const {gun, ctx, budget, rules} = state, o = $("out");
+  const {gun, ctx, budget, rules, map} = state, o = $("out"), st = calc(gun, ctx);
   o.innerHTML = "";
   const p1 = document.createElement("div");
   p1.className = "panel";
-  p1.innerHTML = '<div class="head"><span>Weapon</span><span class="cal"></span></div><div class="body"><div class="gunname"></div><div class="lbl cat"></div><div class="bar"><i></i></div><div class="lbl tot"></div></div>';
-  p1.querySelector(".cal").textContent = gun.cal;
+  p1.innerHTML = '<div class="head"><span>Weapon</span><span class="cal"></span></div><div class="body"><div class="gunname"></div><div class="lbl cat"></div><div class="hero"></div><div class="stats"></div><div class="bar"><i></i></div><div class="lbl tot"></div></div>';
+  p1.querySelector(".cal").textContent = gun.cal || "";
   p1.querySelector(".gunname").textContent = gun.name;
-  p1.querySelector(".cat").textContent = gun.cat;
+  p1.querySelector(".cat").textContent = isSecondary(gun) ? "Secondary" : "Primary";
+  p1.querySelector(".hero").appendChild(pic(gun.img || [], "hh"));
+  const rows = [["Ergonomics", st.erg], ["Weight", st.wt.toFixed(2) + " kg"], ["Vertical recoil", st.rv], ["Horizontal recoil", st.rh]];
+  if (gun.fm && gun.fm.length) rows.push(["Fire modes", gun.fm.join(", ")]);
+  if (gun.fr) rows.push(["Fire rate", gun.fr + " rpm"]);
+  rows.forEach(([k, v]) => {
+    const d = document.createElement("div");
+    d.className = "st"; d.innerHTML = '<span class="lbl"></span><b></b>';
+    d.querySelector(".lbl").textContent = k; d.querySelector("b").textContent = v == null ? "—" : v;
+    p1.querySelector(".stats").appendChild(d);
+  });
   p1.querySelector(".bar i").style.width = (budget === Infinity ? 100 : Math.min(100, ctx.cost / budget * 100)) + "%";
-  p1.querySelector(".tot").textContent = "Total " + fmt(ctx.cost) + (budget === Infinity ? "" : " / " + fmt(budget));
+  p1.querySelector(".tot").textContent = "Total " + fmt(ctx.cost) + (budget === Infinity ? " · unlimited budget" : " / " + fmt(budget));
   o.appendChild(p1);
 
   const p2 = document.createElement("div");
   p2.className = "panel";
-  p2.innerHTML = '<div class="head"><span>Attachments</span><span></span></div><div class="body"><div class="grid"></div></div>';
+  p2.innerHTML = '<div class="head"><span>Attachments</span><span></span></div><div class="body"><div class="stash"></div></div>';
   p2.querySelector(".head span:last-child").textContent = ctx.list.length + " mods";
-  const grid = p2.querySelector(".grid");
-  grid.appendChild(tile("Base weapon", gun.sn, gun.name, gun.price, 0, true));
-  ctx.list.forEach(e => grid.appendChild(tile(e.slot, e.item.sn, e.item.name, e.item.price, e.depth)));
+  ctx.list.forEach(e => p2.querySelector(".stash").appendChild(tile(e.slot, e.item)));
   o.appendChild(p2);
 
-  if (rules.length){
+  if (rules.length || map){
     const p3 = document.createElement("div");
     p3.className = "panel";
     p3.innerHTML = '<div class="head"><span>Challenge</span><span></span></div><div class="body"></div>';
-    rules.forEach(t => { const d = document.createElement("div"); d.textContent = "▸ " + t; p3.querySelector(".body").appendChild(d); });
+    const add = t => { const d = document.createElement("div"); d.textContent = "▸ " + t; p3.querySelector(".body").appendChild(d); };
+    if (map) add("Location: " + map);
+    rules.forEach(add);
     o.appendChild(p3);
   }
 }
-
-/* ---------- setup ---------- */
 function setup(){
   ["Any","Primary","Secondary"].forEach(r => {
     const b = document.createElement("button");
     b.className = r === role ? "on" : ""; b.textContent = r;
-    b.onclick = () => { role = r; $("roles").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); fillCats(); };
+    b.onclick = () => { role = r; $("roles").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
     $("roles").appendChild(b);
   });
   RULES.forEach(r => {
@@ -266,29 +309,30 @@ function setup(){
     b.onclick = () => { ruleOn[r.id] = !ruleOn[r.id]; b.classList.toggle("on", ruleOn[r.id]); };
     $("rules").appendChild(b);
   });
-  const bt = () => { const i = +$("bud").value; $("budTxt").textContent = BNAMES[i] + (BUDGETS[i] === Infinity ? "" : " · " + fmt(BUDGETS[i])); };
-  $("bud").oninput = bt; bt();
-  $("cat").onchange = e => cat = e.target.value;
+  const hint = () => {
+    const v = parseBudget($("budget").value);
+    $("budHint").textContent = Number.isNaN(v) ? "Use a number like 150000, 150k or 1.5m." : v === Infinity ? "Unlimited (blank, or ₽2,000,000 and up)" : "Budget: " + fmt(v);
+  };
+  $("budget").oninput = hint; hint();
   $("roll").onclick = roll;
   $("lock").onclick = () => { locked = !locked; $("lock").textContent = "Lock weapon: " + (locked ? "on" : "off"); $("lock").classList.toggle("on", locked); };
   $("copy").onclick = () => {
     if (!state) return;
-    const t = state.gun.name + "\n" + state.ctx.list.map(e => "  ".repeat(e.depth) + e.slot + ": " + e.item.name).join("\n") + "\nTotal " + fmt(state.ctx.cost);
+    const st = calc(state.gun, state.ctx);
+    const t = state.gun.name + "\n" + state.ctx.list.map(e => e.slot + ": " + e.item.name).join("\n") +
+      "\nErgo " + (st.erg == null ? "?" : st.erg) + " · Recoil V " + (st.rv == null ? "?" : st.rv) + " / H " + (st.rh == null ? "?" : st.rh) +
+      "\nTotal " + fmt(state.ctx.cost) + (state.map ? "\nLocation: " + state.map : "");
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $("copy").textContent = "Copied", () => prompt("Copy:", t));
   };
   $("refresh").onclick = () => init(true);
-}
-function fillCats(){
-  const cs = [...new Set(DB.guns.filter(g => role === "Any" || (role === "Secondary") === isSecondary(g)).map(g => g.cat))].sort();
-  $("cat").innerHTML = '<option value="All">All categories</option>' + cs.map(c => `<option>${c}</option>`).join("");
-  cat = "All";
 }
 function useData(d, isOffline){
   offline = isOffline;
   DB = {guns: d.guns.filter(g => g.slots.length), mods: new Map(d.mods.map(m => [m.id, m]))};
   $("src").textContent = isOffline ? "Offline sample" : "Live data";
-  fillCats();
-  $("roll").disabled = false; $("roll").textContent = "Roll build · " + DB.guns.length + " weapons";
+  const sec = DB.guns.filter(isSecondary).length;
+  $("roll").disabled = false;
+  $("roll").textContent = "Roll build · " + (DB.guns.length - sec) + " primary, " + sec + " secondary";
 }
 async function init(force){
   $("roll").disabled = true; $("roll").textContent = "Loading data…"; $("status").innerHTML = "";
