@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarkov Build Roller</title>
+<style>
+:root{--bg:#0e0e0c;--panel:#1a1a17;--panel2:#22221e;--line:#4a4a41;--dim:#8a8672;--txt:#dcd8c8;--gold:#c9b57a;--red:#c0524a;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--txt);font:15px/1.35 Bender,Bahnschrift,"Arial Narrow","Roboto Condensed",system-ui,sans-serif;letter-spacing:.4px;
+background-color:var(--bg);
+background-image:linear-gradient(#1b1b17 1px,transparent 1px),linear-gradient(90deg,#1b1b17 1px,transparent 1px);background-size:32px 32px}
+main{max-width:600px;margin:0 auto;padding:12px}
+.panel{background:rgba(26,26,23,.94);border:1px solid var(--line);margin-bottom:12px}
+.head{background:linear-gradient(#2c2c26,#1f1f1b);border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);display:flex;justify-content:space-between}
+.body{padding:12px}
+h1{margin:0;font-size:13px}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+button,select{font:inherit;text-transform:uppercase;letter-spacing:1px;font-size:12px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);padding:8px 12px;cursor:pointer;border-radius:0}
+button.on{background:#3b3624;border-color:var(--gold);color:var(--gold)}
+button:disabled{opacity:.45}
+select{flex:1;min-width:150px}
+.roll{width:100%;padding:14px;font-size:16px;letter-spacing:3px;background:#3b3624;border:1px solid var(--gold);color:var(--gold);margin:0}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.bud{font-size:18px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.gunname{font-size:26px;text-transform:uppercase;letter-spacing:2px;color:#f0ecdc}
+.bar{height:6px;background:#0a0a09;border:1px solid var(--line);margin:8px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7c6c3a,var(--gold))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}
+.tile{position:relative;min-height:84px;border:1px solid #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:5px 6px;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+.tile .sl{position:absolute;top:3px;left:5px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.55);max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .nm{font-size:13px;font-weight:700;color:#f0ecdc;margin-top:8px;word-break:break-word}
+.tile .pr{position:absolute;right:5px;bottom:3px;font-size:11px;color:#fff;text-shadow:0 0 3px #000}
+.tile.full .nm{font-size:11px;font-weight:400}
+.tile.big{grid-column:1/-1;min-height:70px}
+.t0{background:#2c2c2a}.t1{background:#1c3a52}.t2{background:#27472a}.t3{background:#41295a}.t4{background:#5a2222}.t5{background:#5c4410}
+.d1{border-left:3px solid var(--gold)}.d2{border-left:3px solid #6c8fb0}.d3{border-left:3px solid #9a6cb0}
+.msg{font-size:13px;color:var(--red);word-break:break-word}
+.note{font-size:11px;color:var(--dim)}
+.warn{border-left:3px solid var(--red);padding:6px 10px;margin-bottom:10px;font-size:12px;color:#e0b0aa;background:rgba(192,82,74,.08)}
+</style>
+</head>
+<body>
+<main>
+<div class="panel"><div class="head"><h1>Build Roller</h1><span id="src"></span></div>
+<div class="body">
+  <div class="lbl">Role</div><div class="row" id="roles"></div>
+  <div class="row"><select id="cat"></select></div>
+  <div class="lbl" style="margin-top:10px">Budget</div>
+  <input type="range" id="bud" min="0" max="6" value="3">
+  <div class="bud" id="budTxt"></div>
+  <div class="lbl" style="margin-top:10px">Challenge rules</div>
+  <div class="row" id="rules"></div>
+</div></div>
+
+<button class="roll" id="roll" disabled>Loading data…</button>
+<div class="row" style="margin-bottom:12px"><button id="lock">Lock weapon: off</button><button id="copy">Copy build</button><button id="refresh">Reload data</button></div>
+
+<div id="status" class="msg"></div>
+<div id="out"></div>
+<div class="note">Online mode pulls live data from api.tarkov.dev: only parts the game says fit, required slots filled, conflicts excluded. Prices are the cheapest trader or flea price. Trader loyalty levels aren’t checked. Tap a tile to see the full item name.</div>
+</main>
+<script>
+const API = "https://api.tarkov.dev/graphql";
+const BUDGETS = [30000, 75000, 150000, 300000, 600000, 1200000, Infinity];
+const BNAMES = ["Scav run","Bare bones","PMC budget","Well funded","Big spender","Fat wallet","Unlimited"];
+const RULES = [
+  {id:"noOptics", text:"No optics"},
+  {id:"noTac", text:"No tac devices"},
+  {id:"raid1", text:"Raid: Factory or Customs only"},
+  {id:"raid2", text:"Raid: no armor"},
+  {id:"raid3", text:"Raid: first kill before looting"}
+];
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = n => "₽" + Math.round(n).toLocaleString("en-US");
+const tier = p => p < 5000 ? 0 : p < 20000 ? 1 : p < 60000 ? 2 : p < 150000 ? 3 : p < 400000 ? 4 : 5;
+let DB = null, offline = false, role = "Any", cat = "All", locked = false, state = null;
+const ruleOn = {};
+
+/* ---------- data loading ---------- */
+function query(v){
+  const sl = v === 0
+    ? "slots{id name nameId required filters{allowedItems{id} excludedItems{id}}}"
+    : "slots{id name nameId required allowedItems{id}}";
+  return `{guns:items(type:gun){...F} mods:items(type:mod){...F}} fragment F on Item{id name shortName basePrice avg24hPrice buyFor{priceRUB} conflictingItems{id} category{name} properties{... on ItemPropertiesWeapon{caliber ${sl}} ... on ItemPropertiesWeaponMod{${sl}} ... on ItemPropertiesBarrel{${sl}} ... on ItemPropertiesScope{${sl}}}}`;
+}
+function norm(it){
+  const p = it.properties || {};
+  const buys = (it.buyFor || []).map(b => b.priceRUB).filter(Boolean);
+  const price = buys.length ? Math.min(...buys) : (it.avg24hPrice || it.basePrice || 0);
+  const slots = (p.slots || []).map(s => {
+    const f = s.filters || s;
+    const ex = new Set((f.excludedItems || []).map(x => x.id));
+    return {n: s.name, id: s.nameId || "", r: !!s.required, a: (f.allowedItems || []).map(x => x.id).filter(i => !ex.has(i))};
+  });
+  return {id: it.id, name: it.name, sn: it.shortName || it.name, cat: (it.category || {}).name || "Other",
+          cal: p.caliber || "", price, conf: (it.conflictingItems || []).map(x => x.id), slots};
+}
+async function tryFetch(url, opts){
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 30000);
+  try { const r = await fetch(url, Object.assign({signal: ctl.signal}, opts)); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function load(force){
+  if (!force){
+    try { const c = JSON.parse(localStorage.getItem("tbr3")); if (c && Date.now() - c.t < 432e5) return c.d; } catch(e){}
+  }
+  const errs = [];
+  for (const v of [0, 1]){
+    const q = query(v);
+    const attempts = [
+      () => tryFetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query:q})}),
+      () => tryFetch(API + "?query=" + encodeURIComponent(q), {method:"GET"})
+    ];
+    for (const a of attempts){
+      try {
+        const j = await a();
+        if (j.data && j.data.guns){
+          const d = {guns: j.data.guns.map(norm), mods: j.data.mods.map(norm)};
+          try { localStorage.setItem("tbr3", JSON.stringify({t:Date.now(), d})); } catch(e){}
+          return d;
+        }
+        errs.push("API said: " + JSON.stringify(j.errors || j).slice(0, 250));
+      } catch (e){ errs.push(e.name === "AbortError" ? "timed out" : e.message); }
+    }
+  }
+  const e = new Error([...new Set(errs)].join(" | ")); e.all = errs; throw e;
+}
+
+/* ---------- offline sample (simplified, NOT verified against the game) ---------- */
+function offlineData(){
+  const M = (id, name, price) => ({id, name, sn: name, cat:"Mod", cal:"", price, conf:[], slots:[]});
+  const mods = [M("m1","Muzzle brake",4000),M("m2","Suppressor",30000),M("h1","Rail handguard",15000),
+    M("s1","Adjustable stock",8000),M("s2","Folding stock",6000),M("g1","Pistol grip",3500),
+    M("o1","Red dot sight",20000),M("o2","Holographic sight",35000),M("o3","4x scope",50000),
+    M("t1","Flashlight",15000),M("t2","Laser designator",25000),M("c1","30-round magazine",5000),M("c2","45-round magazine",12000)];
+  const S = (n, id, r, a) => ({n, id, r, a});
+  const rifle = [S("Muzzle","mod_muzzle",0,["m1","m2"]),S("Handguard","mod_handguard",1,["h1"]),S("Stock","mod_stock",0,["s1","s2"]),
+    S("Pistol grip","mod_pistol_grip",0,["g1"]),S("Sight","mod_scope",0,["o1","o2","o3"]),S("Tactical","mod_tactical",0,["t1","t2"]),S("Magazine","mod_magazine",1,["c1","c2"])];
+  const G = (id, name, cat, cal, price, slots) => ({id, name, sn: name, cat, cal, price, conf:[], slots});
+  const guns = [G("g_ak","AK-74N","Assault rifle","5.45x39",35000,rifle),G("g_m4","M4A1","Assault rifle","5.56x45",40000,rifle),
+    G("g_mp5","MP5","SMG","9x19",25000,[rifle[0],rifle[2],rifle[4],rifle[5],rifle[6]]),
+    G("g_svd","SVD","Marksman rifle","7.62x54R",60000,[rifle[0],rifle[4],rifle[6]]),
+    G("g_870","M870","Shotgun","12/70",20000,[rifle[0],rifle[2],rifle[4],S("Magazine","mod_magazine",1,["c1"])]),
+    G("g_g17","Glock 17","Handgun","9x19",15000,[rifle[0],rifle[5],rifle[4],rifle[6]])];
+  return {guns, mods};
+}
+
+/* ---------- build logic ---------- */
+const isSecondary = g => g.cat === "Handgun" || g.cat === "Revolver";
+function build(gun, budget){
+  const ctx = {cost: gun.price, picked: new Set([gun.id]), banned: new Set(gun.conf), list: []};
+  return fill(gun.slots, 0, ctx, budget) && ctx.cost <= budget ? ctx : null;
+}
+function fill(slots, depth, ctx, budget){
+  for (const s of slots){
+    if (!s.r){
+      if (ruleOn.noOptics && s.id === "mod_scope") continue;
+      if (ruleOn.noTac && s.id.startsWith("mod_tactical")) continue;
+      if (Math.random() > (depth ? 0.55 : 0.75)) continue;
+    }
+    const left = budget - ctx.cost, cap = s.r ? left : left * 0.6, cands = [];
+    for (const id of s.a){
+      const m = DB.mods.get(id);
+      if (!m || ctx.picked.has(id) || ctx.banned.has(id) || m.price > cap) continue;
+      if (m.conf.some(c => ctx.picked.has(c))) continue;
+      cands.push(m);
+    }
+    if (!cands.length){ if (s.r) return false; continue; }
+    const m = pick(cands);
+    ctx.picked.add(m.id); m.conf.forEach(c => ctx.banned.add(c)); ctx.cost += m.price;
+    ctx.list.push({slot: s.n, depth, item: m});
+    if (!fill(m.slots, depth + 1, ctx, budget)) return false;
+  }
+  return true;
+}
+function roll(){
+  $("status").textContent = "";
+  const budget = BUDGETS[+$("bud").value];
+  const pool = DB.guns.filter(g => (role === "Any" || (role === "Secondary") === isSecondary(g)) && (cat === "All" || g.cat === cat));
+  if (!pool.length){ $("status").textContent = "No weapons match that filter."; return; }
+  for (let i = 0; i < 400; i++){
+    const g = (locked && state) ? state.gun : pick(pool);
+    const b = build(g, budget);
+    if (b){ state = {gun: g, ctx: b, budget, rules: RULES.filter(r => ruleOn[r.id]).map(r => r.text)}; render(); return; }
+    if (locked && i > 60) break;
+  }
+  $("status").textContent = "Couldn’t build a working weapon that cheaply. Raise the budget or unlock the weapon.";
+}
+
+/* ---------- rendering ---------- */
+function tile(slot, name, full, price, depth, big){
+  const t = document.createElement("div");
+  t.className = "tile t" + tier(price) + (depth ? " d" + Math.min(depth, 3) : "") + (big ? " big" : "");
+  t.innerHTML = '<span class="sl"></span><span class="nm"></span><span class="pr"></span>';
+  t.querySelector(".sl").textContent = (depth ? "↳ " : "") + slot;
+  t.querySelector(".nm").textContent = name;
+  t.querySelector(".pr").textContent = fmt(price);
+  let on = false;
+  t.onclick = () => { on = !on; t.classList.toggle("full", on); t.querySelector(".nm").textContent = on ? full : name; };
+  return t;
+}
+function render(){
+  const {gun, ctx, budget, rules} = state, o = $("out");
+  o.innerHTML = "";
+  const p1 = document.createElement("div");
+  p1.className = "panel";
+  p1.innerHTML = '<div class="head"><span>Weapon</span><span class="cal"></span></div><div class="body"><div class="gunname"></div><div class="lbl cat"></div><div class="bar"><i></i></div><div class="lbl tot"></div></div>';
+  p1.querySelector(".cal").textContent = gun.cal;
+  p1.querySelector(".gunname").textContent = gun.name;
+  p1.querySelector(".cat").textContent = gun.cat;
+  p1.querySelector(".bar i").style.width = (budget === Infinity ? 100 : Math.min(100, ctx.cost / budget * 100)) + "%";
+  p1.querySelector(".tot").textContent = "Total " + fmt(ctx.cost) + (budget === Infinity ? "" : " / " + fmt(budget));
+  o.appendChild(p1);
+
+  const p2 = document.createElement("div");
+  p2.className = "panel";
+  p2.innerHTML = '<div class="head"><span>Attachments</span><span></span></div><div class="body"><div class="grid"></div></div>';
+  p2.querySelector(".head span:last-child").textContent = ctx.list.length + " mods";
+  const grid = p2.querySelector(".grid");
+  grid.appendChild(tile("Base weapon", gun.sn, gun.name, gun.price, 0, true));
+  ctx.list.forEach(e => grid.appendChild(tile(e.slot, e.item.sn, e.item.name, e.item.price, e.depth)));
+  o.appendChild(p2);
+
+  if (rules.length){
+    const p3 = document.createElement("div");
+    p3.className = "panel";
+    p3.innerHTML = '<div class="head"><span>Challenge</span><span></span></div><div class="body"></div>';
+    rules.forEach(t => { const d = document.createElement("div"); d.textContent = "▸ " + t; p3.querySelector(".body").appendChild(d); });
+    o.appendChild(p3);
+  }
+}
+
+/* ---------- setup ---------- */
+function setup(){
+  ["Any","Primary","Secondary"].forEach(r => {
+    const b = document.createElement("button");
+    b.className = r === role ? "on" : ""; b.textContent = r;
+    b.onclick = () => { role = r; $("roles").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); fillCats(); };
+    $("roles").appendChild(b);
+  });
+  RULES.forEach(r => {
+    ruleOn[r.id] = false;
+    const b = document.createElement("button");
+    b.textContent = r.text;
+    b.onclick = () => { ruleOn[r.id] = !ruleOn[r.id]; b.classList.toggle("on", ruleOn[r.id]); };
+    $("rules").appendChild(b);
+  });
+  const bt = () => { const i = +$("bud").value; $("budTxt").textContent = BNAMES[i] + (BUDGETS[i] === Infinity ? "" : " · " + fmt(BUDGETS[i])); };
+  $("bud").oninput = bt; bt();
+  $("cat").onchange = e => cat = e.target.value;
+  $("roll").onclick = roll;
+  $("lock").onclick = () => { locked = !locked; $("lock").textContent = "Lock weapon: " + (locked ? "on" : "off"); $("lock").classList.toggle("on", locked); };
+  $("copy").onclick = () => {
+    if (!state) return;
+    const t = state.gun.name + "\n" + state.ctx.list.map(e => "  ".repeat(e.depth) + e.slot + ": " + e.item.name).join("\n") + "\nTotal " + fmt(state.ctx.cost);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $("copy").textContent = "Copied", () => prompt("Copy:", t));
+  };
+  $("refresh").onclick = () => init(true);
+}
+function fillCats(){
+  const cs = [...new Set(DB.guns.filter(g => role === "Any" || (role === "Secondary") === isSecondary(g)).map(g => g.cat))].sort();
+  $("cat").innerHTML = '<option value="All">All categories</option>' + cs.map(c => `<option>${c}</option>`).join("");
+  cat = "All";
+}
+function useData(d, isOffline){
+  offline = isOffline;
+  DB = {guns: d.guns.filter(g => g.slots.length), mods: new Map(d.mods.map(m => [m.id, m]))};
+  $("src").textContent = isOffline ? "Offline sample" : "Live data";
+  fillCats();
+  $("roll").disabled = false; $("roll").textContent = "Roll build · " + DB.guns.length + " weapons";
+}
+async function init(force){
+  $("roll").disabled = true; $("roll").textContent = "Loading data…"; $("status").innerHTML = "";
+  try { useData(await load(force), false); }
+  catch (e){
+    $("status").innerHTML = '<div class="warn"></div>';
+    $("status").firstChild.textContent = "Couldn’t reach api.tarkov.dev (" + e.message + "). Common causes: no internet, an ad/tracker blocker, or opening the file inside an in-app viewer such as Google Drive’s preview, which blocks network requests. Download the file and open it directly in Chrome, Firefox or Safari. Meanwhile you can use the offline sample, which is simplified and not checked against the game.";
+    const b = document.createElement("button");
+    b.textContent = "Use offline sample"; b.onclick = () => { $("status").innerHTML = ""; useData(offlineData(), true); };
+    $("status").appendChild(b);
+    const d = document.createElement("button");
+    d.textContent = "Run connection test"; d.style.marginLeft = "6px";
+    const box = document.createElement("pre");
+    box.style.cssText = "white-space:pre-wrap;color:#dcd8c8;font:12px/1.4 monospace;margin:10px 0 0";
+    d.onclick = () => diagnose(box);
+    $("status").appendChild(d); $("status").appendChild(box);
+    $("roll").textContent = "Data not loaded";
+  }
+}
+async function diagnose(box){
+  const q = "https://api.tarkov.dev/graphql?query=%7Bitems(limit:1)%7Bid%7D%7D";
+  const res = {}, lines = [];
+  const t = async (k, label, fn) => {
+    try { lines.push(label + ": " + await fn()); res[k] = true; }
+    catch (e){ lines.push(label + ": FAILED (" + e.message + ")"); res[k] = false; }
+    box.textContent = lines.join("\n");
+  };
+  box.textContent = "Testing…";
+  await t("a", "1. Basic internet + cross-site request", async () => { const r = await fetch("https://api.github.com/zen"); return "ok (HTTP " + r.status + ")"; });
+  await t("b", "2. Can reach api.tarkov.dev", async () => { await fetch(q, {mode: "no-cors"}); return "yes"; });
+  await t("c", "3. Can read data from api.tarkov.dev", async () => { const r = await fetch(q); return "ok (HTTP " + r.status + ")"; });
+  let why;
+  if (!res.a) why = "No request is getting out from this page. Check your connection, turn off any VPN or data saver, and make sure the file is opened in Chrome itself rather than a preview or in-app viewer.";
+  else if (!res.b) why = "Your connection works, but api.tarkov.dev itself is unreachable. That usually means a DNS or ad blocker (check Private DNS in Android settings), a VPN, or a network filter blocking that domain. Try switching between Wi-Fi and mobile data.";
+  else if (!res.c) why = "api.tarkov.dev is reachable but won’t share data with a page opened from a local file. The page needs to be hosted on a website instead.";
+  else why = "The connection works, so the failure is in the full data request. Reload and tell me what the message says.";
+  lines.push("", why);
+  box.textContent = lines.join("\n");
+}
+setup();
+init(false);
+</script>
+</body>
+</html>
