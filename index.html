@@ -115,7 +115,10 @@ async function load(force){
     const q = query(v);
     const attempts = [
       () => tryFetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query:q})}),
-      () => tryFetch(API + "?query=" + encodeURIComponent(q), {method:"GET"})
+      () => tryFetch(API + "?query=" + encodeURIComponent(q), {method:"GET"}),
+      // Fallbacks: public CORS proxies (third-party; the data is public, nothing private is sent)
+      () => tryFetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(API + "?query=" + encodeURIComponent(q)), {method:"GET"}),
+      () => tryFetch("https://corsproxy.io/?url=" + encodeURIComponent(API + "?query=" + encodeURIComponent(q)), {method:"GET"})
     ];
     for (const a of attempts){
       try {
@@ -301,14 +304,22 @@ async function diagnose(box){
     catch (e){ lines.push(label + ": FAILED (" + e.message + ")"); res[k] = false; }
     box.textContent = lines.join("\n");
   };
+  lines.push("Page address: " + location.origin);
   box.textContent = "Testing…";
   await t("a", "1. Basic internet + cross-site request", async () => { const r = await fetch("https://api.github.com/zen"); return "ok (HTTP " + r.status + ")"; });
   await t("b", "2. Can reach api.tarkov.dev", async () => { await fetch(q, {mode: "no-cors"}); return "yes"; });
-  await t("c", "3. Can read data from api.tarkov.dev", async () => { const r = await fetch(q); return "ok (HTTP " + r.status + ")"; });
+  await t("c", "3. Read api.tarkov.dev (GET)", async () => { const r = await fetch(q); return "ok (HTTP " + r.status + ")"; });
+  await t("d", "4. Read api.tarkov.dev (POST)", async () => {
+    const r = await fetch("https://api.tarkov.dev/graphql", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query: "{items(limit:1){id}}"})});
+    return "ok (HTTP " + r.status + ")";
+  });
+  await t("e", "5. Via allorigins proxy", async () => { const r = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(q)); return "ok (HTTP " + r.status + ")"; });
+  await t("f", "6. Via corsproxy.io", async () => { const r = await fetch("https://corsproxy.io/?url=" + encodeURIComponent(q)); return "ok (HTTP " + r.status + ")"; });
+  res.c = res.c || res.d || res.e || res.f;
   let why;
   if (!res.a) why = "No request is getting out from this page. Check your connection, turn off any VPN or data saver, and make sure the file is opened in Chrome itself rather than a preview or in-app viewer.";
   else if (!res.b) why = "Your connection works, but api.tarkov.dev itself is unreachable. That usually means a DNS or ad blocker (check Private DNS in Android settings), a VPN, or a network filter blocking that domain. Try switching between Wi-Fi and mobile data.";
-  else if (!res.c) why = "api.tarkov.dev is reachable but won’t share data with a page opened from a local file. The page needs to be hosted on a website instead.";
+  else if (!res.c) why = "api.tarkov.dev is reachable, but every way this page tries to read it (direct and through proxies) is being refused or blocked. Send me all the lines above, including the page address.";
   else why = "The connection works, so the failure is in the full data request. Reload and tell me what the message says.";
   lines.push("", why);
   box.textContent = lines.join("\n");
